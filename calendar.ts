@@ -3,6 +3,24 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { getLocalDate, shouldRunDailyCatchUp } from './shared/time.js';
 
+import {
+  DEFAULT_CALENDAR_SOURCE,
+  fetchOneDaily,
+  isCalendarSource,
+  oneCalendarFields,
+  type CalendarContentFields,
+  type CalendarSource,
+} from './calendar-sources.js';
+
+export {
+  CALENDAR_SOURCES,
+  DEFAULT_CALENDAR_SOURCE,
+  calendarSourceLabel,
+  fetchOneDaily,
+  isCalendarSource,
+  oneCalendarFields,
+} from './calendar-sources.js';
+export type { CalendarContentFields, CalendarSource, OneDaily } from './calendar-sources.js';
 export const CALENDAR_CRON = '0 8 * * *';
 export const CALENDAR_TIMEZONE = 'Asia/Shanghai';
 export const CALENDAR_CAPTION = '#布告栏';
@@ -40,7 +58,12 @@ export class CalendarRepository {
         status TEXT NOT NULL CHECK(status IN ('rendering','sending','sent','failed','uncertain')),
         message_id INTEGER, error TEXT,
         PRIMARY KEY(chat_id, local_date)
-      );`);
+      );
+      CREATE TABLE IF NOT EXISTS calendar_settings (
+        singleton INTEGER PRIMARY KEY CHECK(singleton=1),
+        source TEXT NOT NULL DEFAULT 'hitokoto'
+      );
+      INSERT OR IGNORE INTO calendar_settings(singleton, source) VALUES(1, 'hitokoto');`);
     // A render can safely restart. A send interrupted after dispatch may have succeeded.
     this.db.exec(`UPDATE calendar_deliveries SET status='failed', error='生成图片时 Bot 重启，可重试'
       WHERE status='rendering';
@@ -57,6 +80,15 @@ export class CalendarRepository {
       ON CONFLICT(singleton) DO UPDATE SET chat_id=excluded.chat_id,title=excluded.title`).run(target.chatId, target.title);
   }
   stop(): void { this.db.exec('DELETE FROM calendar_config'); }
+  getSource(): CalendarSource {
+    const row = this.db.prepare('SELECT source FROM calendar_settings WHERE singleton=1').get();
+    const source = row?.source;
+    return isCalendarSource(source) ? source : DEFAULT_CALENDAR_SOURCE;
+  }
+  setSource(source: CalendarSource): void {
+    this.db.prepare(`INSERT INTO calendar_settings(singleton, source) VALUES(1, ?)
+      ON CONFLICT(singleton) DO UPDATE SET source=excluded.source`).run(source);
+  }
   getDelivery(chatId: number, date: string): CalendarDelivery | null {
     return (this.db.prepare('SELECT * FROM calendar_deliveries WHERE chat_id=? AND local_date=?').get(chatId, date) as CalendarDelivery | undefined) ?? null;
   }
@@ -84,7 +116,7 @@ export class CalendarService {
   private running: Promise<CalendarResult> | null = null;
   constructor(
     readonly repository: CalendarRepository,
-    private readonly render: (date: string) => Promise<Uint8Array>,
+    private readonly render: (date: string, source: CalendarSource) => Promise<Uint8Array>,
     private readonly send: (target: number, image: Uint8Array, caption: string) => Promise<number>,
   ) {}
   configureAndSend(target: CalendarTarget, now = new Date()): Promise<CalendarResult> {
@@ -95,6 +127,10 @@ export class CalendarService {
   stop(): void {
     if (this.running) throw new Error('日历图片正在发送，请完成后再停用');
     this.repository.stop();
+  }
+  setSource(source: CalendarSource): void {
+    if (this.running) throw new Error('日历图片正在发送，请完成后再修改内容来源');
+    this.repository.setSource(source);
   }
   async idle(): Promise<void> { await this.running; }
   run(now = new Date(), options: CalendarRunOptions = {}): Promise<CalendarResult> {
@@ -107,6 +143,7 @@ export class CalendarService {
     const target = this.repository.getTarget();
     if (!target) return { status: 'not-configured' };
     const date = calendarDate(now);
+    const source = this.repository.getSource();
     if (!this.repository.claim(target.chatId, date, retryUncertain, force)) {
       const previous = this.repository.getDelivery(target.chatId, date);
       return { status: previous?.status === 'sent' ? 'already-sent' : previous?.status === 'uncertain' ? 'uncertain' : 'busy' };
@@ -114,7 +151,7 @@ export class CalendarService {
     let sending = false;
     let sentMessageId: number | null = null;
     try {
-      const image = await this.render(date);
+      const image = await this.render(date, source);
       this.repository.mark(target.chatId, date, 'sending');
       sending = true;
       sentMessageId = await this.send(target.chatId, image, CALENDAR_CAPTION);
@@ -142,12 +179,17 @@ export function formatCalendarResult(result: CalendarResult, forced = false): st
   }
 }
 
-export async function renderCalendarImage(date: string): Promise<Uint8Array> {
+export async function renderCalendarImage(date: string, source: CalendarSource = DEFAULT_CALENDAR_SOURCE): Promise<Uint8Array> {
   // Load only when configured, so the rest of the bot can boot without a browser.
   const moduleUrl = new URL('../calendar-studio/renderer.js', import.meta.url).href;
   const renderer = await import(moduleUrl) as {
-    generateImage(input: { date: string; scale: number }): Promise<{ buffer: Uint8Array }>;
+    generateImage(input: {
+      date: string; scale: number; hitokoto?: boolean; fields?: CalendarContentFields;
+    }): Promise<{ buffer: Uint8Array }>;
   };
-  const { buffer } = await renderer.generateImage({ date, scale: 1 });
+  const input = source === 'one'
+    ? { date, scale: 1, hitokoto: false, fields: oneCalendarFields(await fetchOneDaily()) }
+    : { date, scale: 1 };
+  const { buffer } = await renderer.generateImage(input);
   return buffer;
 }

@@ -114,3 +114,35 @@ test('manual /calendarnow forces a new photo even when today already sent', asyn
     assert.equal(repo.getDelivery(target.chatId, '2026-09-13')?.message_id, 2);
   } finally { repo.close(); }
 });
+
+test('source setting persists across restarts and is passed to the renderer', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'calendar-source-')); const file = join(dir, 'calendar.sqlite');
+  let repo = new CalendarRepository(file);
+  const rendered: string[] = [];
+  try {
+    assert.equal(repo.getSource(), 'hitokoto');
+    repo.setSource('one');
+    repo.stop();
+    assert.equal(repo.getSource(), 'one');
+    repo.close();
+    repo = new CalendarRepository(file);
+    assert.equal(repo.getSource(), 'one');
+    const service = new CalendarService(repo, async (_date, source) => { rendered.push(source); return image; }, async () => 1);
+    assert.equal((await service.configureAndSend(target, morning)).status, 'sent');
+    assert.deepEqual(rendered, ['one']);
+  } finally { repo.close(); rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('source cannot change while a calendar send is in flight', async () => {
+  const repo = new CalendarRepository(':memory:');
+  const { promise: gate, resolve: release } = Promise.withResolvers<void>();
+  const service = new CalendarService(repo, async () => { await gate; return image; }, async () => 1);
+  try {
+    const run = service.configureAndSend(target, morning);
+    assert.throws(() => service.setSource('one'), /正在发送/);
+    assert.equal(repo.getSource(), 'hitokoto');
+    release(); await run; await service.idle();
+    service.setSource('one');
+    assert.equal(repo.getSource(), 'one');
+  } finally { repo.close(); }
+});

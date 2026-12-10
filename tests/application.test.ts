@@ -52,7 +52,7 @@ async function fixture() {
     };
     await bot.handleUpdate({ update_id: ++updateId, [options.edited ? "edited_message" : "message"]: content } as unknown as Update);
   }
-  return { config, keywords, admins, bot, calls, send, directory,
+  return { config, keywords, admins, bot, calls, send, directory, calendarRepository,
     async close() { digestRepository.close(); calendarRepository.close(); await rm(directory, { recursive: true, force: true }); },
   };
 }
@@ -127,5 +127,50 @@ test("channel update routing converts messages without a configured submission t
     }
     assert.equal(f.calls.filter((call) => call.method === "editMessageText").length, 2);
     assert.equal(f.calls.some((call) => call.method === "deleteMessage"), false);
+  } finally { await f.close(); }
+});
+
+test("calendar source is chosen with inline buttons and only global admins can change it", async () => {
+  const f = await fixture();
+  try {
+    await f.send("/calendarsource", { private: true, userId: 100 });
+    const setting = f.calls.find((call) => call.method === "sendMessage" && String(call.payload.text).includes("每日布告栏内容来源"));
+    assert.ok(setting);
+    const markup = setting.payload.reply_markup as { inline_keyboard: { text: string; callback_data: string }[][] };
+    assert.deepEqual(markup.inline_keyboard[0]?.map((button) => button.callback_data), [
+      "calendar-source:hitokoto",
+      "calendar-source:one",
+    ]);
+
+    const callback = (userId: number, data: string, updateId: number) => ({
+      update_id: updateId,
+      callback_query: {
+        id: String(updateId),
+        from: { id: userId, is_bot: false, first_name: "User" },
+        chat_instance: "test",
+        data,
+        message: {
+          message_id: 500, date: 1,
+          chat: { id: 200, type: "private", first_name: "User" },
+          text: "每日布告栏内容来源",
+        },
+      },
+    });
+    f.calls.length = 0;
+    await f.bot.handleUpdate(callback(200, "calendar-source:one", 900) as unknown as Update);
+    assert.equal(f.calendarRepository.getSource(), "hitokoto");
+    assert.match(String(f.calls.find((call) => call.method === "answerCallbackQuery")?.payload.text), /无权限/);
+    assert.equal(f.calls.some((call) => call.method === "editMessageText"), false);
+
+    f.calls.length = 0;
+    await f.bot.handleUpdate(callback(100, "calendar-source:one", 901) as unknown as Update);
+    assert.equal(f.calendarRepository.getSource(), "one");
+    assert.ok(f.calls.some((call) => call.method === "answerCallbackQuery" && String(call.payload.text).includes("已切换")));
+    assert.ok(f.calls.some((call) => call.method === "editMessageText"));
+
+    f.calendarRepository.setTarget({ chatId: -100, title: "布告栏" });
+    f.calls.length = 0;
+    await f.send("/calendarstatus", { private: true, userId: 100 });
+    assert.match(String(f.calls.find((call) => call.method === "sendMessage")?.payload.text), /内容来源：ONE 一个/);
   } finally { await f.close(); }
 });

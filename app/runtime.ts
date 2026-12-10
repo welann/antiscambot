@@ -98,7 +98,7 @@ export async function runBot(config: BotConfig): Promise<void> {
       await runDigest();
     }
     if (!stopRequested) {
-      await bot.start({ allowed_updates: ["message", "edited_message", "channel_post", "edited_channel_post"] });
+      await bot.start({ allowed_updates: ["message", "edited_message", "channel_post", "edited_channel_post", "callback_query"] });
     }
   } finally {
     removeSignalHandlers();

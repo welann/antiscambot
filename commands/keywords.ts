@@ -39,6 +39,7 @@ export function registerKeywordCommands(bot: Bot, services: Pick<BotServices, "k
       "- /setsamplesize <数量> 设置每个来源频道每日抽样数量",
       "- /setlinktarget <link> 设置链接投稿频道",
       "- /setcalendartarget <link> 设置布告栏频道并立即发图",
+      "- /calendarsource    用按钮选择日历内容来源（一言 / ONE 一个）",
       "- /calendarstatus    查看日历发送设置与状态",
       "- /calendarnow       强制重新发送今日日历",
       "- /stopcalendar      停止自动发送日历",

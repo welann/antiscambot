@@ -106,6 +106,7 @@
 ├── digest.ts               # 摘要模块兼容导出入口（facade）
 ├── shared/time.ts          # 时区日期、每日启动补执行判断
 ├── calendar.ts             # 日历仓储、服务和渲染适配
+├── calendar-sources.ts     # 内容来源定义、ONE 两步抓取与模板字段映射
 ├── calendar-studio/        # 独立 JS 渲染组件、模板、资源及测试
 ├── link-submission.ts      # 固定格式链接解析与 Telegram HTML 排版
 ├── message-handling.ts     # 回复位置、删除通知和频道消息转换
@@ -178,20 +179,28 @@ DIGEST_SEND_MAX_ATTEMPTS="3"      # 每个摘要分段最多发送次数
 
 也支持私有频道帖子链接 `https://t.me/c/频道内部ID/消息ID`。Bot 必须是频道管理员且拥有发布消息权限。
 
-设置成功后立即获取一言、随机选择一款日历模板并发送 PNG，图片说明固定为 `#布告栏`。此后每天 **北京时间 08:00（Asia/Shanghai）** 发送当天的新日历。布告栏目标与摘要、链接投稿目标独立保存。
+设置成功后立即按当前内容来源生成并发送 PNG（默认一言），随机选择一款日历模板，图片说明固定为 `#布告栏`。此后每天 **北京时间 08:00（Asia/Shanghai）** 发送当天的新日历。布告栏目标与摘要、链接投稿目标独立保存。
 
 | 命令 | 用途 |
 | --- | --- |
 | `/setcalendartarget <帖子链接>` | 设置频道并立即发送今日图片 |
 | `/calendarstatus` | 查看频道、发送时间、今日状态及失败原因 |
 | `/calendarnow` | 强制重新发送今日图片（当天已发送过也会再发一条） |
-| `/stopcalendar` | 停用日历发送，保留历史记录 |
+| `/stopcalendar` | 停用日历发送，保留历史记录和内容来源设置 |
+| `/calendarsource` | 用内联按钮选择每日内容来源（一言 / ONE 一个） |
+
+每日图片的摘句来源通过 `/calendarsource` 的按钮选择：
+
+- **一言**（默认）：从 `v1.hitokoto.cn` 随机获取摘句。
+- **ONE 一个**：先请求 `app.wufazhuce.com/one` 取得页面中的 `One.token` 与 `PHPSESSID`，再请求 `/one/ajaxlist/0` 取最新一条。正文填入摘句，`VOL` 编号填入书名位，作者填入作者位，摄影署名填入页脚；日期、模板和随机版式保持不变。
+
+来源选择保存在 `calendar_settings` 表，重启、更换频道或停用后仍保留。切换后下一次发送生效；想立即换用今日图片可执行 `/calendarnow`。
 
 以上命令仅全局管理员私聊可用。自动发送每天每个目标频道最多成功一次；重复设置同一频道或在当天重启不会重复发送。只有手动执行 `/calendarnow` 才会忽略当天已有记录、重新发送一张新图片。首次设置在 08:00 之前时，立即发送的图片计入当天，下一次自动发送为次日 08:00。更换频道会立即向新频道发送当天图片。
 
-配置和记录保存在 `DIGEST_DB_FILE` 数据库的 `calendar_config` / `calendar_deliveries` 表中。Bot 在 08:00 后启动时补发当天遗漏的图片，不补发更早日期。定时任务固定使用东八区，不受摘要模块的 `DIGEST_CRON` 或 `DIGEST_TIMEZONE` 影响。
+配置和记录保存在 `DIGEST_DB_FILE` 数据库的 `calendar_config` / `calendar_deliveries` / `calendar_settings` 表中。Bot 在 08:00 后启动时补发当天遗漏的图片，不补发更早日期。定时任务固定使用东八区，不受摘要模块的 `DIGEST_CRON` 或 `DIGEST_TIMEZONE` 影响。
 
-生成失败、Telegram 明确拒绝时，配置保留，可用 `/calendarnow` 重试；该命令不判断当天是否已发送成功，重复执行会重复发图。如果连接中断导致发送结果不明，Bot 不会自动重发；先检查频道，再在确认未收到时手动补发。失败会写入日志和状态。发送进行中不允许更改目标或停用，以避免图片发往过时频道。
+生成失败、Telegram 明确拒绝时，配置保留，可用 `/calendarnow` 重试；该命令不判断当天是否已发送成功，重复执行会重复发图。如果连接中断导致发送结果不明，Bot 不会自动重发；先检查频道，再在确认未收到时手动补发。失败会写入日志和状态。发送进行中不允许更改目标、内容来源或停用，以避免图片发往过时频道或使用旧来源。
 
 本地首次使用图片功能需要安装浏览器：
 
@@ -218,7 +227,7 @@ pnpm start
 | `moderation/` | `collectMessageScanCandidates()`、`findBotTripletMatch()` 等纯匹配函数；`moderateGroupMessage()` 执行群审核，三段规则先于关键词 |
 | `storage/` | `KeywordStore`：`load/add/remove/clear/list/find`；`AdminStore`：`load/isGlobal/hasAny/bootstrapFirst`；共享文件工具实现串行队列与原子替换 |
 | `digest/` | `DigestRepository` 管理 SQLite；`DigestService` 管理抽样、预留和发送重试；`formatting.ts` 提供链接解析、HTML 转义及分段；`types.ts` 定义接口 |
-| `calendar.ts` / `shared/time.ts` | 日历仓储、服务和渲染适配保留在一起；日期与补执行判断复用 `getLocalDate()`、`shouldRunDailyCatchUp()` |
+| `calendar.ts` / `calendar-sources.ts` / `shared/time.ts` | `calendar.ts` 保存日历仓储、发送状态机和渲染适配；`calendar-sources.ts` 定义来源类型、抓取 ONE 当日内容并映射模板字段；日期与补执行判断复用 `getLocalDate()`、`shouldRunDailyCatchUp()` |
 | `link-submission.ts` / `message-handling.ts` | `formatLinkSubmissionMessage()` 保留附言并生成 HTML；`convertChannelLinks()` 原位编辑，`deleteWithNotice()` 处理删除通知及回复位置 |
 | `app/result-messages.ts` / `release-notes.ts` | 摘要结果提示，以及 `/start` 展示的版本和更新记录 |
 
@@ -234,10 +243,11 @@ pnpm start
 
 ## 更新记录
 
-版本记录位于 `app/release-notes.ts` 的 `RELEASE_NOTES` 数组，`LOGIC_VERSION` 取第一条日期，`/start` 默认展示最近 10 条。目前版本仍为 `2026-11-11`；模块拆分与 `dist/` 构建调整不另造业务版本，也不要求转换现有 TXT 或 SQLite 数据。
+版本记录位于 `app/release-notes.ts` 的 `RELEASE_NOTES` 数组，`LOGIC_VERSION` 取第一条日期，`/start` 默认展示最近 10 条。目前版本为 `2026-12-10`；模块拆分与 `dist/` 构建调整不另造业务版本，也不要求转换现有 TXT 或 SQLite 数据。
 
 | 版本日期 | 更新内容 |
 |----------|----------|
+| 2026-12-10 | 新增布告栏内容来源设置：`/calendarsource` 用按钮选择一言或 ONE 一个；ONE 模式抓取当天正文、卷号、作者与摄影署名填入原模板，来源选择持久化 |
 | 2026-11-11 | 新增群/超级群新消息及编辑消息的独立三段自动删除规则：正文或 caption 去除首尾空白后按空白分隔，首段为 `@xxxbot`，后两段任意非空；不受 `/clearkw` 影响，沿用独立详细记录及原回复位置简短提示，不审核私聊/频道。每日摘要改为按消息 ID 等分区间抽取，每个区间取最远离历史抽样的空位 |
 | 2026-10-08 | 删除详细记录独立发送，原回复位置只显示简短提示；所有可编辑频道转换链接并保留附言；增加 `/clearkw` |
 | 2026-09-13 | 新增布告栏日历，设置频道后立即发送，每天北京时间 08:00 自动发图 |
