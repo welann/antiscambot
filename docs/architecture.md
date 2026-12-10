@@ -13,12 +13,11 @@
 | `app/permissions.ts`、`channels.ts` | 前者决定用户权限，后者解析频道并查询 Bot 的管理员、发布和编辑权限 |
 | `moderation/rules.ts`、`handler.ts` | 规则是纯函数；handler 排除自身消息、非群消息和命令，再匹配并调用 `message-handling.ts` 删除通知流程 |
 | `storage/` | `KeywordStore` / `AdminStore` 管理内存快照与 TXT；`text-file.ts` 提供串行队列和同目录临时文件替换 |
-| `digest/` | `types.ts` 定义契约，`repository.ts` 管理 SQL/迁移，`service.ts` 调用仓储和注入的发送器并按消息 ID 等分区间选择抽样，`formatting.ts` 处理链接及 HTML |
-| `calendar.ts` | 保留日历仓储、发送状态机及渲染适配；只在需要发图时动态加载独立 JS 组件 `calendar-studio/renderer.js` |
-| `calendar-sources.ts` | 定义内容来源类型、ONE 移动站两步抓取（页面 `One.token` + `PHPSESSID`）及模板字段映射；不访问数据库或 Telegram |
-| `shared/time.ts` | 无业务状态的时区与每日补执行函数，供摘要和日历共用 |
+| `digest/` | `types.ts` 定义契约，`repository.ts` 管理 SQL/迁移，`selection.ts` 选择等分区间抽样，`service.ts` 调用仓储和注入的发送器，`formatting.ts` 处理链接及 HTML |
+| `calendar/` | `types.ts` 定义来源与状态，`repository.ts` 管理 SQLite，`service.ts` 维护发送状态机，`sources.ts` 抓取 ONE 移动站两步内容，`rendering.ts` 只在发图时动态加载 `calendar-studio/renderer.js`，`formatting.ts` 生成结果提示 |
+| `shared/` | `time.ts` 提供时区与每日补执行函数，`errors.ts` 统一错误文案，`html.ts` 提供 Telegram HTML 转义 |
 
-根 `digest.ts` 继续重导出原公开接口，兼容旧导入路径。提示文字集中在 `app/result-messages.ts`、`app/release-notes.ts` 等对应模块，不应放进仓储。
+模块之间直接导入具体文件，不维护兼容重导出层。提示文字集中在 `app/result-messages.ts`、`app/release-notes.ts` 等对应模块，不应放进仓储。
 
 ## 增加审核规则
 

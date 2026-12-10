@@ -1,10 +1,5 @@
-export const CALENDAR_SOURCES = ['hitokoto', 'one'] as const;
-export type CalendarSource = (typeof CALENDAR_SOURCES)[number];
-export const DEFAULT_CALENDAR_SOURCE: CalendarSource = 'hitokoto';
-
-export function isCalendarSource(value: unknown): value is CalendarSource {
-  return typeof value === 'string' && (CALENDAR_SOURCES as readonly string[]).includes(value);
-}
+import { errorMessage } from '../shared/errors.js';
+import type { CalendarContentFields, CalendarSource, OneDaily } from './types.js';
 
 export function calendarSourceLabel(source: CalendarSource): string {
   switch (source) {
@@ -12,16 +7,6 @@ export function calendarSourceLabel(source: CalendarSource): string {
     case 'hitokoto': return '一言';
   }
 }
-
-export type OneDaily = {
-  content: string;
-  textAuthors: string | null;
-};
-
-export type CalendarContentFields = {
-  quote: string;
-  author: string;
-};
 
 export function oneCalendarFields(one: OneDaily): CalendarContentFields {
   return {
@@ -76,7 +61,7 @@ async function oneRequest(
     if (error instanceof Error && (error.name === 'TimeoutError' || error.name === 'AbortError')) {
       throw new Error(`ONE 请求超时（${timeoutMs} ms）`);
     }
-    throw new Error(`获取 ONE 失败：${error instanceof Error ? error.message : String(error)}`, { cause: error });
+    throw new Error(`获取 ONE 失败：${errorMessage(error)}`, { cause: error });
   }
 }
 

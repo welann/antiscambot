@@ -1,3 +1,21 @@
+const dateTimeFormatters = new Map<string, Intl.DateTimeFormat>();
+
+function dateTimeFormatter(timeZone: string): Intl.DateTimeFormat {
+  const existing = dateTimeFormatters.get(timeZone);
+  if (existing) return existing;
+  const formatter = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  });
+  dateTimeFormatters.set(timeZone, formatter);
+  return formatter;
+}
+
 export function getLocalDate(
   date: Date,
   timeZone: string,
@@ -20,17 +38,8 @@ export function getZonedDateParts(
   hour: number;
   minute: number;
 } {
-  const formatter = new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  });
   const values = new Map(
-    formatter
+    dateTimeFormatter(timeZone)
       .formatToParts(date)
       .filter((part) => part.type !== "literal")
       .map((part) => [part.type, Number(part.value)]),

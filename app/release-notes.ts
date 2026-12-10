@@ -1,5 +1,7 @@
 type ReleaseNote = { version: string; summary: string };
 
+const RELEASE_NOTE_LIMIT = 10;
+
 const RELEASE_NOTES: ReleaseNote[] = [
   {
     version: "2026-12-10",
@@ -57,11 +59,11 @@ const RELEASE_NOTES: ReleaseNote[] = [
 
 export const LOGIC_VERSION = RELEASE_NOTES[0]?.version ?? "unknown";
 
-export function formatReleaseNotesForStart(maxItems = 10): string[] {
-  if (!RELEASE_NOTES.length) return [];
-
+export function formatReleaseNotesForStart(): string[] {
   return [
     "RELEASE_NOTES:",
-    ...RELEASE_NOTES.slice(0, maxItems).map((note) => `- ${note.version}: ${note.summary}`),
+    ...RELEASE_NOTES
+      .slice(0, RELEASE_NOTE_LIMIT)
+      .map((note) => `- ${note.version}: ${note.summary}`),
   ];
 }

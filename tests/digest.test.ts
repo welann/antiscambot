@@ -4,23 +4,18 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, test } from "node:test";
-import {
-  DigestRepository,
-  DigestService,
-  buildTelegramMessageLink,
-  formatDigestChunks,
-  getLocalDate,
-  parseTelegramMessageLink,
-  selectUnusedMessageIds,
-  shouldRunDailyCatchUp,
-} from "../digest.js";
+import { buildTelegramMessageLink, formatDigestChunks, parseTelegramMessageLink } from "../digest/formatting.js";
+import { DigestRepository } from "../digest/repository.js";
+import { selectUnusedMessageIds } from "../digest/selection.js";
+import { DigestService } from "../digest/service.js";
 import type {
   DigestChunk,
   DigestSection,
   SourceChannel,
   SourceChannelInput,
   TargetChannelInput,
-} from "../digest.js";
+} from "../digest/types.js";
+import { getLocalDate, shouldRunDailyCatchUp } from "../shared/time.js";
 
 const temporaryDirectories: string[] = [];
 

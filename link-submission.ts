@@ -1,4 +1,7 @@
+import { escapeHtml } from "./shared/html.js";
+
 const DEFAULT_TELEGRAM_MESSAGE_LENGTH_LIMIT = 4_096;
+const ENTRY_FORMAT_HINT = "格式：标题 (文章链接) | 原文 (原文链接)";
 
 export interface LinkSubmissionEntry {
   title: string;
@@ -8,13 +11,24 @@ export interface LinkSubmissionEntry {
 
 const ENTRY_PATTERN = /^(?<title>.+?)\s*\(\s*(?<articleUrl>https?:\/\/\S+?)\s*\)\s*\|\s*原文\s*\(\s*(?<sourceUrl>https?:\/\/\S+?)\s*\)$/u;
 
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
+function parseEntryLine(line: string, lineNumber: number): LinkSubmissionEntry {
+  const match = ENTRY_PATTERN.exec(line);
+  if (!match?.groups) {
+    throw new Error(`第 ${lineNumber} 行格式错误。${ENTRY_FORMAT_HINT}`);
+  }
+
+  const title = match.groups.title?.trim() ?? "";
+  const articleUrl = match.groups.articleUrl?.trim() ?? "";
+  const sourceUrl = match.groups.sourceUrl?.trim() ?? "";
+  if (!title || !articleUrl || !sourceUrl) {
+    throw new Error(`第 ${lineNumber} 行格式错误。${ENTRY_FORMAT_HINT}`);
+  }
+
+  return {
+    title,
+    articleUrl: validateUrl(articleUrl, lineNumber, "文章"),
+    sourceUrl: validateUrl(sourceUrl, lineNumber, "原文"),
+  };
 }
 
 export interface FormattedLinkMessage {
@@ -34,18 +48,17 @@ export function formatLinkSubmissionMessage(
   }
   let count = 0;
   let articleUrl = "";
-  const lines = input.split(/\r?\n/).map((rawLine) => {
+  const lines = input.split(/\r?\n/).map((rawLine, index) => {
     if (!/\|\s*原文\s*\(/u.test(rawLine)) return escapeHtml(rawLine);
-    const line = rawLine.replace(/(https?)\\:\/\//gu, "$1://");
-    const entry = parseLinkSubmissionInput(line)[0]!;
+    const line = rawLine.replace(/(https?)\\:\/\//gu, "$1://").trim();
+    const entry = parseEntryLine(line, index + 1);
     count += 1;
     articleUrl ||= entry.articleUrl;
 
     // A hashtag followed by whitespace provides an explicit commentary boundary.
     const prefix = /^(.*#[\p{L}\p{N}_]+)[\t ]+(\S.*)$/u.exec(entry.title);
     if (prefix) {
-      entry.title = prefix[2]!;
-      return `${escapeHtml(prefix[1]!)}\n${formatEntry(entry)}`;
+      return `${escapeHtml(prefix[1]!)}\n${formatEntry({ ...entry, title: prefix[2]! })}`;
     }
     return formatEntry(entry);
   });
@@ -85,28 +98,7 @@ export function parseLinkSubmissionInput(input: string): LinkSubmissionEntry[] {
   for (const [index, rawLine] of input.split(/\r?\n/).entries()) {
     const line = rawLine.trim();
     if (!line) continue;
-
-    const match = ENTRY_PATTERN.exec(line);
-    if (!match?.groups) {
-      throw new Error(
-        `第 ${index + 1} 行格式错误。格式：标题 (文章链接) | 原文 (原文链接)`,
-      );
-    }
-
-    const title = match.groups.title?.trim() ?? "";
-    const articleUrl = match.groups.articleUrl?.trim() ?? "";
-    const sourceUrl = match.groups.sourceUrl?.trim() ?? "";
-    if (!title || !articleUrl || !sourceUrl) {
-      throw new Error(
-        `第 ${index + 1} 行格式错误。格式：标题 (文章链接) | 原文 (原文链接)`,
-      );
-    }
-
-    entries.push({
-      title,
-      articleUrl: validateUrl(articleUrl, index + 1, "文章"),
-      sourceUrl: validateUrl(sourceUrl, index + 1, "原文"),
-    });
+    entries.push(parseEntryLine(line, index + 1));
   }
 
   if (!entries.length) {

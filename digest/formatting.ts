@@ -1,4 +1,5 @@
 import { MAX_TELEGRAM_MESSAGE_ID } from "./types.js";
+import { escapeHtml } from "../shared/html.js";
 
 import type {
   DigestChunk,
@@ -82,14 +83,6 @@ export function buildTelegramMessageLink(
     return `https://t.me/${source.linkChannel}/${messageId}`;
   }
   return `https://t.me/c/${source.linkChannel}/${messageId}`;
-}
-
-export function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
 }
 
 export function formatDigestChunks(

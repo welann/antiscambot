@@ -1,8 +1,12 @@
 import type { Bot } from "grammy";
 import type { BotServices } from "../app/services.js";
 import type { Permissions } from "../app/permissions.js";
-import { calendarDate, calendarSourceLabel, formatCalendarResult, isCalendarSource, type CalendarSource } from "../calendar.js";
+import { calendarDate } from "../calendar/service.js";
+import { CALENDAR_DELIVERY_STATUS_LABELS, formatCalendarResult } from "../calendar/formatting.js";
+import { calendarSourceLabel } from "../calendar/sources.js";
+import { isCalendarSource, type CalendarSource } from "../calendar/types.js";
 import { createChannelResolver } from "../app/channels.js";
+import { errorMessage } from "../shared/errors.js";
 
 const SOURCE_CALLBACK_PREFIX = "calendar-source:";
 
@@ -41,7 +45,7 @@ export function registerCalendarCommands(bot: Bot, services: Pick<BotServices, "
       const result = await task;
       return ctx.reply(`已设置布告栏频道：${channel.title} (${channel.chatId})\n${formatCalendarResult(result)}\n当前内容来源：${calendarSourceLabel(services.calendarService.repository.getSource())}（可用 /calendarsource 切换）\n此后每天北京时间 08:00 发送新日历。`);
     } catch (error) {
-      return ctx.reply(`设置布告栏频道失败：${error instanceof Error ? error.message : String(error)}`);
+      return ctx.reply(`设置布告栏频道失败：${errorMessage(error)}`);
     }
   });
 
@@ -51,8 +55,8 @@ export function registerCalendarCommands(bot: Bot, services: Pick<BotServices, "
     const target = repository.getTarget();
     if (!target) return ctx.reply("未设置布告栏频道。使用 /setcalendartarget <频道帖子链接> 开启。");
     const delivery = repository.getDelivery(target.chatId, calendarDate());
-    const states: Record<string, string> = { rendering: "生成中", sending: "发送中", sent: "已发送", failed: "失败，可手动补发", uncertain: "结果不明，请检查频道后再手动补发" };
-    return ctx.reply(`布告栏频道：${target.title} (${target.chatId})\n内容来源：${calendarSourceLabel(repository.getSource())}（/calendarsource 切换）\n时间：每天北京时间 08:00\n图片说明：#布告栏\n今日状态：${delivery ? states[delivery.status] : "尚未发送"}${delivery?.error ? `\n原因：${delivery.error}` : ""}`);
+    const status = delivery ? CALENDAR_DELIVERY_STATUS_LABELS[delivery.status] : "尚未发送";
+    return ctx.reply(`布告栏频道：${target.title} (${target.chatId})\n内容来源：${calendarSourceLabel(repository.getSource())}（/calendarsource 切换）\n时间：每天北京时间 08:00\n图片说明：#布告栏\n今日状态：${status}${delivery?.error ? `\n原因：${delivery.error}` : ""}`);
   });
 
   bot.command("calendarnow", async (ctx) => {
@@ -67,7 +71,7 @@ export function registerCalendarCommands(bot: Bot, services: Pick<BotServices, "
       services.calendarService.stop();
       return ctx.reply("已停用自动日历发送。历史记录和内容来源设置保留，可用 /setcalendartarget 重新开启。");
     } catch (error) {
-      return ctx.reply(error instanceof Error ? error.message : String(error));
+      return ctx.reply(errorMessage(error));
     }
   });
 
@@ -99,7 +103,7 @@ export function registerCalendarCommands(bot: Bot, services: Pick<BotServices, "
       services.calendarService.setSource(source);
     } catch (error) {
       await ctx.answerCallbackQuery({
-        text: error instanceof Error ? error.message : String(error),
+        text: errorMessage(error),
         show_alert: true,
       });
       return;

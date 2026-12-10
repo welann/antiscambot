@@ -3,7 +3,9 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { CalendarRepository, CalendarService, CalendarSendRejectedError, calendarDate, calendarIsDue, CALENDAR_CAPTION } from '../calendar.js';
+import { CalendarRepository } from '../calendar/repository.js';
+import { CalendarService, calendarDate, calendarIsDue } from '../calendar/service.js';
+import { CALENDAR_CAPTION, CalendarSendRejectedError } from '../calendar/types.js';
 
 const target = { chatId: -1001234567890, title: '布告栏' };
 const morning = new Date('2026-09-13T00:00:00Z');
@@ -50,7 +52,7 @@ test('settings and daily dedup survive restart, with distinct deliveries for a c
 
 test('concurrent runs do not send twice and target changes wait until in-flight work finishes', async () => {
   const repo = new CalendarRepository(':memory:');
-  let release!: () => void; const gate = new Promise<void>(resolve => { release = resolve; });
+  const { promise: gate, resolve: release } = Promise.withResolvers<void>();
   let sends = 0;
   const service = new CalendarService(repo, async () => { await gate; return image; }, async () => ++sends);
   try {

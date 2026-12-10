@@ -9,6 +9,7 @@ import { getLocalDate } from "../shared/time.js";
 import { createChannelResolver } from "../app/channels.js";
 import { formatDigestRunResult } from "../app/result-messages.js";
 import { formatLinkSubmissionMessage } from "../link-submission.js";
+import { errorMessage } from "../shared/errors.js";
 
 export function registerChannelCommands(bot: Bot, services: Pick<BotServices, "digestRepository" | "digestService">, permissions: Permissions, config: Pick<BotConfig, "digestTimeZone">): void {
   const resolveManagedChannel = createChannelResolver(bot);
@@ -47,7 +48,7 @@ export function registerChannelCommands(bot: Bot, services: Pick<BotServices, "d
           `✅ ${saved.title}：最新消息 ID ${saved.latestMessageId}`,
         );
       } catch (error) {
-        const reason = error instanceof Error ? error.message : String(error);
+        const reason = errorMessage(error);
         resultLines.push(`❌ ${link}：${reason}`);
       }
     }
@@ -130,7 +131,7 @@ export function registerChannelCommands(bot: Bot, services: Pick<BotServices, "d
       const saved = repository.setTarget(target);
       return ctx.reply(`已设置摘要目标频道：${saved.title} (${saved.chatId})`);
     } catch (error) {
-      const reason = error instanceof Error ? error.message : String(error);
+      const reason = errorMessage(error);
       return ctx.reply(`设置目标频道失败：${reason}`);
     }
   });
@@ -153,7 +154,7 @@ export function registerChannelCommands(bot: Bot, services: Pick<BotServices, "d
       });
       return ctx.reply(`已设置链接投稿频道：${saved.title} (${saved.chatId})`);
     } catch (error) {
-      const reason = error instanceof Error ? error.message : String(error);
+      const reason = errorMessage(error);
       return ctx.reply(`设置链接投稿频道失败：${reason}`);
     }
   });
@@ -221,7 +222,7 @@ export async function handleLinkSubmission(ctx: Context, services: Pick<BotServi
       `已发布 ${formatted.count} 条链接到 ${target.title}（${sentMessages} 条频道消息）。`,
     );
   } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
+    const reason = errorMessage(error);
     await ctx.reply(`链接发布失败：${reason}`);
   }
 }

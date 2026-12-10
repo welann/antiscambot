@@ -1,7 +1,7 @@
-import type { DigestService } from "../digest.js";
+import type { DigestRunResult } from "../digest/types.js";
 
 export function formatDigestRunResult(
-  result: Awaited<ReturnType<DigestService["run"]>>,
+  result: DigestRunResult,
 ): string {
   switch (result.status) {
     case "sent":

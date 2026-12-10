@@ -4,6 +4,7 @@ import { dirname } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
 import { MAX_DIGEST_SAMPLE_SIZE, MAX_TELEGRAM_MESSAGE_ID } from "./types.js";
+import { errorMessage } from "../shared/errors.js";
 
 import type {
   DigestChunk,
@@ -87,10 +88,6 @@ function linkSubmissionTargetFromRow(row: DatabaseRow): LinkSubmissionTarget {
 
 function nowIso(): string {
   return new Date().toISOString();
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 export class DigestRepository {

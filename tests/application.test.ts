@@ -8,8 +8,10 @@ import { readConfig } from "../app/config.js";
 import { createBot } from "../app/create-bot.js";
 import { KeywordStore } from "../storage/keywords.js";
 import { AdminStore } from "../storage/admins.js";
-import { DigestRepository, DigestService } from "../digest.js";
-import { CalendarRepository, CalendarService } from "../calendar.js";
+import { DigestRepository } from "../digest/repository.js";
+import { DigestService } from "../digest/service.js";
+import { CalendarRepository } from "../calendar/repository.js";
+import { CalendarService } from "../calendar/service.js";
 
 const botInfo: UserFromGetMe = {
   id: 99, is_bot: true, first_name: "Test", username: "testbot",

@@ -2,6 +2,11 @@ import type { Bot } from "grammy";
 import type { BotServices } from "../app/services.js";
 import type { Permissions } from "../app/permissions.js";
 import { LOGIC_VERSION, formatReleaseNotesForStart } from "../app/release-notes.js";
+import { errorMessage } from "../shared/errors.js";
+import type { AddKeywordResult, RemoveKeywordResult } from "../storage/keywords.js";
+
+const PERMISSION_DENIED =
+  "无权限：仅群管理员可操作（或设置 KEYWORD_ADMIN_IDS=123,456；首次运行可用 /start 初始化全局管理员）。";
 
 export function registerKeywordCommands(bot: Bot, services: Pick<BotServices, "keywords" | "admins">, permissions: Permissions): void {
   bot.command("start", async (ctx) => {
@@ -51,13 +56,16 @@ export function registerKeywordCommands(bot: Bot, services: Pick<BotServices, "k
 
   bot.command("addkw", async (ctx) => {
     if (!(await permissions.canManageKeywords(ctx))) {
-      return ctx.reply(
-        "无权限：仅群管理员可操作（或设置 KEYWORD_ADMIN_IDS=123,456；首次运行可用 /start 初始化全局管理员）。",
-      );
+      return ctx.reply(PERMISSION_DENIED);
     }
 
     const keyword = ctx.match?.trim() ?? "";
-    const result = await services.keywords.add(keyword);
+    let result: AddKeywordResult;
+    try {
+      result = await services.keywords.add(keyword);
+    } catch (error) {
+      return ctx.reply(`添加关键字失败：${errorMessage(error)}`);
+    }
 
     if (!result.added) {
       if (result.reason === "empty") return ctx.reply("用法：/addkw <keyword>");
@@ -72,13 +80,16 @@ export function registerKeywordCommands(bot: Bot, services: Pick<BotServices, "k
 
   bot.command("delkw", async (ctx) => {
     if (!(await permissions.canManageKeywords(ctx))) {
-      return ctx.reply(
-        "无权限：仅群管理员可操作（或设置 KEYWORD_ADMIN_IDS=123,456；首次运行可用 /start 初始化全局管理员）。",
-      );
+      return ctx.reply(PERMISSION_DENIED);
     }
 
     const keyword = ctx.match?.trim() ?? "";
-    const result = await services.keywords.remove(keyword);
+    let result: RemoveKeywordResult;
+    try {
+      result = await services.keywords.remove(keyword);
+    } catch (error) {
+      return ctx.reply(`删除关键字失败：${errorMessage(error)}`);
+    }
 
     if (!result.removed) {
       if (result.reason === "empty") return ctx.reply("用法：/delkw <keyword>");
@@ -97,7 +108,7 @@ export function registerKeywordCommands(bot: Bot, services: Pick<BotServices, "k
       const count = await services.keywords.clear();
       return ctx.reply(`已删除全部 ${count} 个关键词，对所有群聊生效。`);
     } catch (error) {
-      return ctx.reply(`清空关键词失败：${error instanceof Error ? error.message : String(error)}`);
+      return ctx.reply(`清空关键词失败：${errorMessage(error)}`);
     }
   });
 

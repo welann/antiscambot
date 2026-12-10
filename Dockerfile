@@ -14,6 +14,7 @@ COPY *.ts tsconfig*.json ./
 COPY app/ ./app/
 COPY commands/ ./commands/
 COPY digest/ ./digest/
+COPY calendar/ ./calendar/
 COPY moderation/ ./moderation/
 COPY shared/ ./shared/
 COPY storage/ ./storage/

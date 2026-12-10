@@ -15,6 +15,6 @@
     "moduleDetection": "force",
     "skipLibCheck": true
   },
-  "include": ["*.ts", "app/**/*.ts", "commands/**/*.ts", "digest/**/*.ts", "moderation/**/*.ts", "shared/**/*.ts", "storage/**/*.ts", "tests/**/*.ts"],
+  "include": ["*.ts", "app/**/*.ts", "calendar/**/*.ts", "commands/**/*.ts", "digest/**/*.ts", "moderation/**/*.ts", "shared/**/*.ts", "storage/**/*.ts", "tests/**/*.ts"],
   "exclude": ["node_modules", "dist", "calendar-studio"]
 }

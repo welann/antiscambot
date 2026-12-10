@@ -5,6 +5,7 @@ import type { Permissions } from "./permissions.js";
 import { handleLinkSubmission } from "../commands/channels.js";
 import { moderateGroupMessage } from "../moderation/handler.js";
 import { convertChannelLinks } from "../message-handling.js";
+import { errorMessage } from "../shared/errors.js";
 
 export function registerMessageHandlers(bot: Bot, services: Pick<BotServices, "keywords" | "digestRepository">, permissions: Permissions): void {
   bot.on("message", async (ctx) => {
@@ -24,7 +25,7 @@ export function registerMessageHandlers(bot: Bot, services: Pick<BotServices, "k
     try {
       await convertChannelLinks(ctx.api, message, bot.botInfo.id);
     } catch (error) {
-      console.error(`[link-submission] 频道 ${message.chat.id} 消息 ${message.message_id} 转换失败：${error instanceof Error ? error.message : String(error)}`);
+      console.error(`[link-submission] 频道 ${message.chat.id} 消息 ${message.message_id} 转换失败：${errorMessage(error)}`);
     }
   }
 

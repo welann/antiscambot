@@ -3,11 +3,13 @@ import { schedule } from "node-cron";
 import type { ScheduledTask } from "node-cron";
 import { KeywordStore } from "../storage/keywords.js";
 import { AdminStore } from "../storage/admins.js";
-import { DigestRepository, DigestService } from "../digest.js";
-import {
-  CalendarRepository, CalendarService, CalendarSendRejectedError,
-  CALENDAR_CRON, CALENDAR_TIMEZONE, calendarIsDue, formatCalendarResult, renderCalendarImage,
-} from "../calendar.js";
+import { DigestRepository } from "../digest/repository.js";
+import { DigestService } from "../digest/service.js";
+import { CalendarRepository } from "../calendar/repository.js";
+import { CalendarService, calendarIsDue } from "../calendar/service.js";
+import { CALENDAR_CRON, CALENDAR_TIMEZONE, CalendarSendRejectedError } from "../calendar/types.js";
+import { formatCalendarResult } from "../calendar/formatting.js";
+import { renderCalendarImage } from "../calendar/rendering.js";
 import { getLocalDate, shouldRunDailyCatchUp } from "../shared/time.js";
 import type { BotConfig } from "./config.js";
 import { createBot } from "./create-bot.js";

@@ -1,19 +1,25 @@
 import type { Context } from "grammy";
 import type { AdminStore } from "../storage/admins.js";
 
-export type Permissions = ReturnType<typeof createPermissions>;
+export interface Permissions {
+  canManageKeywords(ctx: Context): Promise<boolean>;
+  canManageChannels(ctx: Context): boolean;
+  rejectUnauthorizedChannelCommand(ctx: Context): Promise<boolean>;
+}
 
-export function createPermissions(admins: Pick<AdminStore, "isGlobal">) {
+export function createPermissions(admins: Pick<AdminStore, "isGlobal">): Permissions {
   async function canManageKeywords(ctx: Context): Promise<boolean> {
-    if (!ctx.from) return false;
-    if (admins.isGlobal(ctx.from.id)) return true;
+    const from = ctx.from;
+    if (!from) return false;
+    if (admins.isGlobal(from.id)) return true;
 
-    if (!ctx.chat) return false;
-    if (ctx.chat.type !== "group" && ctx.chat.type !== "supergroup") return false;
+    const chat = ctx.chat;
+    if (!chat) return false;
+    if (chat.type !== "group" && chat.type !== "supergroup") return false;
 
     try {
-      const chatAdmins = await ctx.api.getChatAdministrators(ctx.chat.id);
-      return chatAdmins.some((m) => m.user.id === ctx.from!.id);
+      const chatAdmins = await ctx.api.getChatAdministrators(chat.id);
+      return chatAdmins.some((member) => member.user.id === from.id);
     } catch {
       return false;
     }

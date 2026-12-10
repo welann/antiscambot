@@ -102,11 +102,9 @@
 ├── commands/               # keywords.ts / channels.ts / calendar.ts 命令注册
 ├── moderation/             # rules.ts 纯匹配逻辑 / handler.ts 群消息审核
 ├── storage/                # 关键词、管理员 TXT 存储及串行原子写入
-├── digest/                 # types.ts / repository.ts / service.ts / formatting.ts
-├── digest.ts               # 摘要模块兼容导出入口（facade）
-├── shared/time.ts          # 时区日期、每日启动补执行判断
-├── calendar.ts             # 日历仓储、服务和渲染适配
-├── calendar-sources.ts     # 内容来源定义、ONE 两步抓取与模板字段映射
+├── digest/                 # types.ts / repository.ts / selection.ts / service.ts / formatting.ts
+├── shared/                 # time.ts 时区日期；errors.ts / html.ts 共用工具
+├── calendar/               # types.ts / repository.ts / service.ts / sources.ts / rendering.ts / formatting.ts
 ├── calendar-studio/        # 独立 JS 渲染组件、模板、资源及测试
 ├── link-submission.ts      # 固定格式链接解析与 Telegram HTML 排版
 ├── message-handling.ts     # 回复位置、删除通知和频道消息转换
@@ -226,8 +224,8 @@ pnpm start
 | `app/messages.ts` | `registerMessageHandlers()` 区分私聊、群消息、编辑消息和频道更新；新频道帖子同时更新来源最新 ID |
 | `moderation/` | `collectMessageScanCandidates()`、`findBotTripletMatch()` 等纯匹配函数；`moderateGroupMessage()` 执行群审核，三段规则先于关键词 |
 | `storage/` | `KeywordStore`：`load/add/remove/clear/list/find`；`AdminStore`：`load/isGlobal/hasAny/bootstrapFirst`；共享文件工具实现串行队列与原子替换 |
-| `digest/` | `DigestRepository` 管理 SQLite；`DigestService` 管理抽样、预留和发送重试；`formatting.ts` 提供链接解析、HTML 转义及分段；`types.ts` 定义接口 |
-| `calendar.ts` / `calendar-sources.ts` / `shared/time.ts` | `calendar.ts` 保存日历仓储、发送状态机和渲染适配；`calendar-sources.ts` 定义来源类型、抓取 ONE 当日内容并映射模板字段；日期与补执行判断复用 `getLocalDate()`、`shouldRunDailyCatchUp()` |
+| `digest/` | `DigestRepository` 管理 SQLite；`selection.ts` 选择抽样 ID；`DigestService` 管理预留和发送重试；`formatting.ts` 提供链接解析、HTML 转义及分段；`types.ts` 定义接口 |
+| `calendar/` / `shared/time.ts` | `calendar/repository.ts` 管理 SQLite；`calendar/service.ts` 维护发送状态机；`calendar/sources.ts` 抓取 ONE 当日内容并映射模板字段；`calendar/rendering.ts` 动态加载渲染器；日期与补执行判断复用 `getLocalDate()`、`shouldRunDailyCatchUp()` |
 | `link-submission.ts` / `message-handling.ts` | `formatLinkSubmissionMessage()` 保留附言并生成 HTML；`convertChannelLinks()` 原位编辑，`deleteWithNotice()` 处理删除通知及回复位置 |
 | `app/result-messages.ts` / `release-notes.ts` | 摘要结果提示，以及 `/start` 展示的版本和更新记录 |
 

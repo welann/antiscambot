@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { fetchOneDaily, oneCalendarFields } from '../calendar.js';
+import { fetchOneDaily, oneCalendarFields } from '../calendar/sources.js';
 
 const onePage = '<script>One.token = \'token-123\';</script>';
 const onePayload = {

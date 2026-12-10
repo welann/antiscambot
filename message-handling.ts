@@ -1,6 +1,7 @@
 import type { Api } from "grammy";
 import type { Message } from "grammy/types";
 import { formatLinkSubmissionMessage } from "./link-submission.js";
+import { errorMessage } from "./shared/errors.js";
 
 export async function convertChannelLinks(
   api: Pick<Api, "getChatMember" | "editMessageText" | "editMessageCaption">,
@@ -62,7 +63,7 @@ export async function deleteWithNotice(
     await api.deleteMessage(message.chat.id, message.message_id);
     deleted = true;
   } catch (error) {
-    notice = failureText(error instanceof Error ? error.message : String(error));
+    notice = failureText(errorMessage(error));
   }
   // A notice failure must not be reported as a deletion failure.
   if (!deleted) {

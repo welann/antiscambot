@@ -8,23 +8,10 @@ dist
 calendar-studio/output
 calendar-studio/examples
 calendar-studio.zip
-calendar.js
-calendar.js.map
-calendar.d.ts
-calendar.d.ts.map
 
 .env
 .env.*
 !.env.example
-
-bot.js
-bot.js.map
-bot.d.ts
-bot.d.ts.map
-digest.js
-digest.js.map
-digest.d.ts
-digest.d.ts.map
 
 data
 
