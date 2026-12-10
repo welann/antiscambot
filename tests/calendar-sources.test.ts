@@ -52,16 +52,12 @@ test('ONE source pairs the page token with its session cookie', async () => {
   assert.equal(new Headers(requests[1]?.init?.headers).get('cookie'), 'PHPSESSID=session-id');
   assert.ok(requests.every(({ init }) => init?.signal instanceof AbortSignal));
   assert.deepEqual(one, {
-    title: 'VOL.5178',
     content: '经历了种种人生沉浮之后，我认识到，没有他救，只有自救。',
     textAuthors: '李小龙',
-    pictureAuthor: '摄影 | Jjuxnpi',
   });
   assert.deepEqual(oneCalendarFields(one), {
     quote: one.content,
-    bookTitle: 'ONE · VOL.5178',
     author: '李小龙',
-    footer: '摄影 | Jjuxnpi',
   });
 });
 
@@ -97,9 +93,8 @@ test('ONE source reports missing token, cookie, HTTP, JSON and content errors', 
     }),
     /超时/,
   );
-  assert.deepEqual(oneCalendarFields({ title: '', content: '一句话。', textAuthors: null, pictureAuthor: null }), {
+  assert.deepEqual(oneCalendarFields({ content: '一句话。', textAuthors: null }), {
     quote: '一句话。',
-    bookTitle: 'ONE · 一个',
     author: '佚名',
   });
 });

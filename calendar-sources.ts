@@ -14,27 +14,20 @@ export function calendarSourceLabel(source: CalendarSource): string {
 }
 
 export type OneDaily = {
-  title: string;
   content: string;
   textAuthors: string | null;
-  pictureAuthor: string | null;
 };
 
 export type CalendarContentFields = {
   quote: string;
-  bookTitle: string;
   author: string;
-  footer?: string;
 };
 
 export function oneCalendarFields(one: OneDaily): CalendarContentFields {
-  const fields: CalendarContentFields = {
+  return {
     quote: one.content,
-    bookTitle: one.title ? `ONE · ${one.title}` : 'ONE · 一个',
     author: one.textAuthors ?? '佚名',
   };
-  if (one.pictureAuthor) fields.footer = one.pictureAuthor;
-  return fields;
 }
 
 const ONE_BASE = 'https://app.wufazhuce.com';
@@ -124,9 +117,7 @@ export async function fetchOneDaily(options: OneFetchOptions = {}): Promise<OneD
   const content = textValue(today.content);
   if (!content) throw new Error('ONE 今日内容缺少正文');
   return {
-    title: textValue(today.title),
     content,
     textAuthors: textValue(today.text_authors) || null,
-    pictureAuthor: textValue(today.picture_author) || null,
   };
 }

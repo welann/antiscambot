@@ -12,7 +12,7 @@ function sourceSelectionText(current: CalendarSource, hasTarget: boolean): strin
     `当前：${calendarSourceLabel(current)}`,
     "",
     "- 一言：随机摘句",
-    "- ONE 一个：wufazhuce.com 当天内容，取正文、卷号、作者与摄影署名填入原模板",
+    "- ONE 一个：wufazhuce.com 当天内容，取正文与作者填入原模板",
     "",
     "点击按钮切换，下一次发送生效。",
     ...(hasTarget ? [] : ["", "布告栏频道尚未设置，请先使用 /setcalendartarget。"]),

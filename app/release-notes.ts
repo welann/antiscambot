@@ -3,7 +3,7 @@ type ReleaseNote = { version: string; summary: string };
 const RELEASE_NOTES: ReleaseNote[] = [
   {
     version: "2026-12-10",
-    summary: "新增布告栏内容来源设置：/calendarsource 用按钮选择一言或 ONE 一个；ONE 模式抓取当天正文、卷号、作者与摄影署名填入原日历模板",
+    summary: "新增布告栏内容来源设置：/calendarsource 用按钮选择一言或 ONE 一个；ONE 模式抓取当天正文与作者填入原日历模板",
   },
   {
     version: "2026-11-11",
