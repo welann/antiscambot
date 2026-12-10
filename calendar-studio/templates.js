@@ -40,7 +40,8 @@
     const texture = Math.max(0, Math.min(1, Number(options.texture ?? .25)));
     let texts = '', svg = '';
     const text = (value,x,y,w,h,size,cls='',style='',field='') => { texts += `<div class="text ${cls}" data-size="${size}" ${field ? `data-field="${field}"` : ''} style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;font-size:${size}px;${style}"><span>${esc(value)}</span></div>`; };
-    const field = (k,x,y,w,h,size,cls='',style='') => text(f[k],x,y,w,h,size,cls,style,k);
+    const hidden = new Set(options.hideFields || []);
+    const field = (k,x,y,w,h,size,cls='',style='') => { if (hidden.has(k)) return; text(f[k],x,y,w,h,size,cls,style,k); };
     const copy = (k,x,y,w,h,size=14,cls='micro left',style='') => text(d[k] ?? '',x,y,w,h,size,cls,style);
     const quote = (x,y,w,h,size,thirdSize) => {
       const lines=f.quote.split('\n');

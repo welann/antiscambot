@@ -66,7 +66,7 @@ printf '%s' '{"template":"literary","scale":3}' | node calendar-studio/generate.
     "timeoutMs": 10000
   },
   "autoWrap": true,
-  "scale": 2,
+  "hideFields": [],
   "texture": 0.25,
   "grain": true,
   "output": "./today.png"
@@ -80,6 +80,7 @@ printf '%s' '{"template":"literary","scale":3}' | node calendar-studio/generate.
 | `timezone` | `Asia/Shanghai` | 仅用于判断默认的“今天”；指定 date 后不会再换算日期 |
 | `fields` | 自动生成 | 直接覆盖模板文字，字段与编辑器相同，详见 README |
 | `hitokoto` | `true` | `true` / 参数对象：正文缺失时请求一言；`false`：完全禁止自动请求 |
+| `hideFields` | `[]` | 不绘制指定文字字段，如 `["bookTitle"]`；字段仍按默认值解析，仅跳过渲染 |
 | `sentence` | 无 | 可选，直接传入已经获取的一言原始响应对象，无需联网 |
 | `autoWrap` | `true` | 根据模板给单行摘句分行；已有换行保持不变，填 false 可关闭 |
 | `scale` | `2` | 1 = 1122×1402；2 = 2244×2804；3 = 3366×4206 |

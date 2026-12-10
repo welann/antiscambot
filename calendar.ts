@@ -184,11 +184,11 @@ export async function renderCalendarImage(date: string, source: CalendarSource =
   const moduleUrl = new URL('../calendar-studio/renderer.js', import.meta.url).href;
   const renderer = await import(moduleUrl) as {
     generateImage(input: {
-      date: string; scale: number; hitokoto?: boolean; fields?: CalendarContentFields;
+      date: string; scale: number; hitokoto?: boolean; fields?: CalendarContentFields; hideFields?: string[];
     }): Promise<{ buffer: Uint8Array }>;
   };
   const input = source === 'one'
-    ? { date, scale: 1, hitokoto: false, fields: oneCalendarFields(await fetchOneDaily()) }
+    ? { date, scale: 1, hitokoto: false, fields: oneCalendarFields(await fetchOneDaily()), hideFields: ['bookTitle'] }
     : { date, scale: 1 };
   const { buffer } = await renderer.generateImage(input);
   return buffer;

@@ -192,7 +192,7 @@ DIGEST_SEND_MAX_ATTEMPTS="3"      # 每个摘要分段最多发送次数
 每日图片的摘句来源通过 `/calendarsource` 的按钮选择：
 
 - **一言**（默认）：从 `v1.hitokoto.cn` 随机获取摘句。
-- **ONE 一个**：先请求 `app.wufazhuce.com/one` 取得页面中的 `One.token` 与 `PHPSESSID`，再请求 `/one/ajaxlist/0` 取最新一条。正文填入摘句，作者填入作者位；卷号、摄影署名和页脚保留模板默认文字，日期、模板和随机版式保持不变。
+- **ONE 一个**：先请求 `app.wufazhuce.com/one` 取得页面中的 `One.token` 与 `PHPSESSID`，再请求 `/one/ajaxlist/0` 取最新一条。正文填入摘句，作者填入作者位；模板的“今日摘句”标题不再绘制，页脚保留默认文字，日期、模板和随机版式保持不变。
 
 来源选择保存在 `calendar_settings` 表，重启、更换频道或停用后仍保留。切换后下一次发送生效；想立即换用今日图片可执行 `/calendarnow`。
 

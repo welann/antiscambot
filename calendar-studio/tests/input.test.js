@@ -16,6 +16,14 @@ test('rejects invalid JSON, template, date, scale, fields and unknown keys', () 
   assert.equal(parseInput({ date: '2024-02-29' }).date, '2024-02-29');
 });
 
+test('hideFields accepts template field names and rejects invalid lists', async () => {
+  assert.deepEqual(parseInput({ hideFields: ['bookTitle'] }).hideFields, ['bookTitle']);
+  for (const hideFields of ['bookTitle', [1], ['unknown'], {}]) assert.throws(() => parseInput({ hideFields }));
+  const config = await prepareInput({ fields: { quote: '测试。' }, hideFields: ['bookTitle'] }, { fetchImpl: neverFetch });
+  assert.deepEqual(config.hideFields, ['bookTitle']);
+  assert.equal(config.fields.bookTitle, '今日摘句');
+});
+
 test('manual content skips API; dates use configured timezone', async () => {
   const now = new Date('2026-09-12T17:00:00Z');
   const config = await prepareInput({ fields: { quote: '测试。' } }, { fetchImpl: neverFetch, now });

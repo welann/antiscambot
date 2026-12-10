@@ -13,7 +13,7 @@ export function parseInput(input) {
     try { input = JSON.parse(input); } catch { fail('输入不是有效的 JSON'); }
   }
   if (!object(input)) fail('输入必须是 JSON 对象');
-  const allowed = ['template', 'date', 'timezone', 'fields', 'hitokoto', 'sentence', 'output', 'scale', 'texture', 'grain', 'decorative', 'autoWrap'];
+  const allowed = ['template', 'date', 'timezone', 'fields', 'hideFields', 'hitokoto', 'sentence', 'output', 'scale', 'texture', 'grain', 'decorative', 'autoWrap'];
   for (const key of Object.keys(input)) if (!allowed.includes(key)) fail(`未知参数：${key}`);
   const template = input.template === undefined ? randomInt(5) : typeof input.template === 'string' ? TEMPLATES.indexOf(input.template) : input.template;
   if (!Number.isInteger(template) || template < 0 || template > 4) fail('template 必须是 0–4 或模板名称 minimal/geometric/literary/constructivist/broadsheet');
@@ -41,11 +41,13 @@ export function parseInput(input) {
   const decorative = input.decorative === undefined ? {} : input.decorative;
   if (!object(decorative)) fail('decorative 必须是对象');
   for (const [key, value] of Object.entries(decorative)) if (typeof value !== 'string' || value.length > 400) fail(`装饰文字 ${key} 必须是长度不超过 400 的字符串`);
+  const hideFields = input.hideFields === undefined ? [] : input.hideFields;
+  if (!Array.isArray(hideFields) || hideFields.some(key => typeof key !== 'string' || !FIELD_KEYS.includes(key))) fail(`hideFields 必须是 ${FIELD_KEYS.join('/')} 组成的数组`);
   const hitokoto = input.hitokoto === undefined ? true : input.hitokoto;
   if (typeof hitokoto !== 'boolean' && !object(hitokoto)) fail('hitokoto 必须是 true、false 或参数对象');
   const apiOptions = validateApiOptions(object(hitokoto) ? hitokoto : {});
   if (input.sentence !== undefined) mapSentence(input.sentence);
-  return { ...input, template, scale, texture, timezone, fields: { ...fields }, decorative: { ...decorative }, hitokoto, apiOptions, autoWrap: input.autoWrap ?? true };
+  return { ...input, template, scale, texture, timezone, fields: { ...fields }, hideFields: [...hideFields], decorative: { ...decorative }, hitokoto, apiOptions, autoWrap: input.autoWrap ?? true };
 }
 
 function validateApiOptions(options) {

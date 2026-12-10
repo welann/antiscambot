@@ -24,11 +24,11 @@ export async function generateImage(input = {}, { fetchImpl } = {}) {
     await page.setContent('<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"></head><body style="margin:0"><div id="poster"></div></body></html>');
     await page.evaluate(data => { window.CALENDAR_PAPER = data; }, `data:image/png;base64,${paper.toString('base64')}`);
     await page.addScriptTag({ content: templates });
-    const result = await page.evaluate(async ({ template, date, fields, texture, grain, decorative, scale }) => {
+    const result = await page.evaluate(async ({ template, date, fields, texture, grain, decorative, scale, hideFields }) => {
       const T = window.CalendarTemplates;
       for (const key of Object.keys(decorative)) if (!(key in T.decorativeDefaults[template])) throw new Error(`此模板不支持装饰字段：${key}`);
       const values = { ...T.dateFields(date), ...fields };
-      const options = { texture, grain, decorative, scale };
+      const options = { texture, grain, decorative, scale, hideFields };
       await document.fonts.ready;
       T.render(document.getElementById('poster'), template, values, options);
       const reducedFields = T.fit(document.getElementById('poster'));
