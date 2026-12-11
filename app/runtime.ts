@@ -92,6 +92,12 @@ export async function runBot(config: BotConfig): Promise<void> {
     tasks.push(schedule(CALENDAR_CRON, runCalendar, {
       timezone: CALENDAR_TIMEZONE, noOverlap: true, name: "daily-calendar-bulletin",
     }));
+    const calendarTarget = calendar.repository.getTarget();
+    if (calendarTarget) {
+      console.log(`[calendar] 定时发送：${CALENDAR_CRON}（${CALENDAR_TIMEZONE}），目标：${calendarTarget.title} (${calendarTarget.chatId})`);
+    } else {
+      console.warn(`[calendar] 未设置布告栏频道；${CALENDAR_CRON}（${CALENDAR_TIMEZONE}）的定时发送不会执行。`);
+    }
 
     const now = new Date();
     if (calendarIsDue(now)) await runCalendar();
